@@ -1,0 +1,35 @@
+name: Gemini
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: Prompt to send to Gemini
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+    steps:
+      - name: Verify Gemini API key
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::Add a GEMINI_API_KEY repository secret in GitHub Settings."
+            exit 1
+          fi
+
+      - name: Install Gemini API CLI
+        run: curl -fsSL https://raw.githubusercontent.com/google-gemini/gemini-api-cli/main/scripts/install.sh | bash
+
+      - name: Generate response
+        run: |
+          printf '%s' "$GEMINI_PROMPT" | "$HOME/.local/bin/gemini-api" generate --stdin --stream=false --no-interactive
+        env:
+          GEMINI_PROMPT: ${{ inputs.prompt }}
